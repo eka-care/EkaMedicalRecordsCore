@@ -10,6 +10,7 @@ import Foundation
 public enum FileType: String {
   case pdf = "PDF"
   case image = "IMG"
+  case markdown = "MD"
   
   public var fileExtension: String {
     switch self {
@@ -17,6 +18,8 @@ public enum FileType: String {
       return ".pdf"
     case .image:
       return ".jpg"
+    case .markdown:
+      return ".md"
     }
   }
   
@@ -26,6 +29,8 @@ public enum FileType: String {
       return .pdf
     case ".jpg":
       return .image
+    case ".md":
+      return .markdown
     default:
       return nil
     }
@@ -38,6 +43,8 @@ public enum FileType: String {
       return .pdf
     case "jpg", "jpeg", "png", "gif", "heic", "bmp", "tiff", "webp":
       return .image
+    case "md", "markdown":
+      return .markdown
     default:
       return nil
     }
