@@ -5,6 +5,7 @@
 //  Created by Arya Vashisht on 03/01/25.
 //
 
+import Alamofire
 import Foundation
 
 public enum FileType: String {
@@ -74,36 +75,16 @@ public final class FileHelper {
     }
   }
   
-  /// Request used to download a file.
-  /// Only `client-id` is added, and only for Eka hosts. File URLs can point to external storage, so the auth token is never sent.
-  static func makeDownloadRequest(for url: URL) -> URLRequest {
-    var request = URLRequest(url: url)
-    if ClientIDHeader.isRequired(for: url) {
-      request.setValue(ClientIDHeader.value, forHTTPHeaderField: ClientIDHeader.name)
-    }
-    return request
-  }
-  
   /// To Download data from URL
-  /// Completion is always called on the main queue. A non 2xx response is an error, so an error body is never saved as a file.
   static func downloadData(
     from url: URL,
-    session: URLSession = .shared,
     completion: @escaping (Data?, Error?) -> Void
   ) {
-    let task = session.dataTask(with: makeDownloadRequest(for: url)) { (data, response, error) in
-      var downloadError = error
-      if downloadError == nil,
-         let statusCode = (response as? HTTPURLResponse)?.statusCode,
-         !(200..<300).contains(statusCode) {
-        EkaMedicalRecordsCoreLogger.capture("File download failed with status code \(statusCode)")
-        downloadError = URLError(.badServerResponse)
+    AF.request(url, interceptor: CoreInitConfigurations.shared.requestInterceptor)
+      .validate()
+      .responseData { response in
+        completion(response.value, response.error)
       }
-      DispatchQueue.main.async {
-        completion(downloadError == nil ? data : nil, downloadError)
-      }
-    }
-    task.resume()
   }
   
   /// To write data to document directory and get file name

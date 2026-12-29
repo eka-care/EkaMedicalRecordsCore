@@ -193,8 +193,7 @@ extension RecordsRepo {
   }
   
   /// Fetches document uris from the network uris
-  /// If any file fails to download, no uris are returned. A partial list would be saved
-  /// as the full record and the missing files would never be fetched again.
+  /// Returns none if any file fails, as a partial list would be saved and never fetched again
   func fetchDocumentURIs(
     files: [File]?,
     completion: @escaping ([String]) -> Void
@@ -224,15 +223,7 @@ extension RecordsRepo {
     }
     
     dispatchGroup.notify(queue: .main) {
-      guard !didFail else {
-        /// Remove the files that did download, as nothing will reference them
-        documentURIs.forEach {
-          try? FileManager.default.removeItem(at: FileHelper.getDocumentDirectoryURL().appendingPathComponent($0))
-        }
-        completion([])
-        return
-      }
-      completion(documentURIs)
+      completion(didFail ? [] : documentURIs)
     }
   }
   
