@@ -193,6 +193,8 @@ extension RecordsRepo {
   }
   
   /// Fetches document uris from the network uris
+  /// If any file fails to download, no uris are returned. A partial list would be saved
+  /// as the full record and the missing files would never be fetched again.
   func fetchDocumentURIs(
     files: [File]?,
     completion: @escaping ([String]) -> Void
@@ -202,6 +204,7 @@ extension RecordsRepo {
       return
     }
     var documentURIs: [String] = []
+    var didFail = false
     let dispatchGroup = DispatchGroup()
     for file in files {
       guard let urlString = file.assetURL,
@@ -213,12 +216,22 @@ extension RecordsRepo {
       getLocalDirectoryFileNameForDocument(url: url, recordType: recordType) { localURL in
         if let localURL {
           documentURIs.append(localURL)
+        } else {
+          didFail = true
         }
         dispatchGroup.leave()
       }
     }
     
     dispatchGroup.notify(queue: .main) {
+      guard !didFail else {
+        /// Remove the files that did download, as nothing will reference them
+        documentURIs.forEach {
+          try? FileManager.default.removeItem(at: FileHelper.getDocumentDirectoryURL().appendingPathComponent($0))
+        }
+        completion([])
+        return
+      }
       completion(documentURIs)
     }
   }
@@ -235,6 +248,9 @@ extension RecordsRepo {
         /// Write the data to local document directory and get the local path url
         let documentFileName = FileHelper.writeDataToDocumentDirectoryAndGetFileName(data, fileExtension: recordType.fileExtension)
         completion(documentFileName)
+      } else {
+        EkaMedicalRecordsCoreLogger.capture("Failed to download document: \(error?.localizedDescription ?? "Unknown error")")
+        completion(nil)
       }
     }
   }
