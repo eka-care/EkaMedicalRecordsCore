@@ -5,6 +5,7 @@
 //  Created by Arya Vashisht on 03/01/25.
 //
 
+import Alamofire
 import Foundation
 
 public enum FileType: String {
@@ -79,18 +80,11 @@ public final class FileHelper {
     from url: URL,
     completion: @escaping (Data?, Error?) -> Void
   ) {
-    let task = URLSession.shared.dataTask(with: url) { (data, response, error) in
-      if let error = error {
-        /// Handle the error
-        completion(nil, error)
-      } else if let data = data {
-        /// Data downloaded successfully
-        DispatchQueue.main.async {
-          completion(data, nil)
-        }
+    AF.request(url, interceptor: CoreInitConfigurations.shared.requestInterceptor)
+      .validate()
+      .responseData { response in
+        completion(response.value, response.error)
       }
-    }
-    task.resume()
   }
   
   /// To write data to document directory and get file name
